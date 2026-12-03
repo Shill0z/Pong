@@ -1,6 +1,7 @@
 
 import pygame
 from math import radians, cos, sin
+from time import sleep
 
 pygame.init()
 
@@ -14,8 +15,15 @@ RADIUS_CIRCLE = 20
 
 ANGLE_MAX_CIRCLE = 60
 
+pointsJoueur1 = 0
+pointsJoueur2 = 0
+
 root = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Pong")
+
+police = pygame.font.SysFont("arial", 36)
+surface_texte = police.render(f"{pointsJoueur1} : {pointsJoueur2}", True, (255, 255, 255))
+posScore = (WIDTH / 2 - surface_texte.get_width() / 2, 50)
 
 xRect1 = 0
 yRect1 = HEIGHT / 2 - HEIGHT_RECT / 2
@@ -25,15 +33,28 @@ yRect2 = HEIGHT / 2 - HEIGHT_RECT / 2
 xCircle = WIDTH / 2
 yCircle = HEIGHT / 2
 
-vel = 5
+vel = 20
 xVelCircle = vel
 yVelCircle = 0
 
 xdirectionCircle = 1
 
+
+
 running = True
 clock = pygame.time.Clock()
 
+
+def verifierPoint():
+    global WIDTH, pointsJoueur1, pointsJoueur2, xCircle
+    if (xCircle < 0):
+        pointsJoueur2 += 1
+        resetPos()
+        print("Joueur 2 marque un point !")
+    elif (xCircle > WIDTH):
+        pointsJoueur1 += 1
+        resetPos()
+        print("Joueur 1 marque un point !")
 
 def calculateBounceAngle(yRect):
     global xVelCircle, yVelCircle
@@ -55,6 +76,43 @@ def moveCircle():
 
     xCircle += xVelCircle * xdirectionCircle
     yCircle += yVelCircle
+
+
+def resetPos():
+    global xRect1, xRect2, yRect1, yRect2, xCircle, yCircle
+    xRect1 = 0
+    yRect1 = HEIGHT / 2 - HEIGHT_RECT / 2
+    xRect2 = WIDTH - WIDTH_RECT
+    yRect2 = HEIGHT / 2 - HEIGHT_RECT / 2
+
+    xCircle = WIDTH / 2
+    yCircle = HEIGHT / 2
+    pygame.display.update()
+    afficherElements()
+    sleep(2)
+
+def afficherElements():
+    global rect1,rect2, xCircle, yCircle, RADIUS_CIRCLE
+    global root, xRect1, xRect2, yRect1, yRect2, WIDTH_RECT
+    global HEIGHT_RECT, surface_texte, pointsJoueur1, pointsJoueur2
+    global posScore, surface_texte
+    root.fill((0, 0, 0))
+
+    rect1 = pygame.Rect(xRect1, yRect1, WIDTH_RECT, HEIGHT_RECT)
+    rect2 = pygame.Rect(xRect2, yRect2, WIDTH_RECT, HEIGHT_RECT)
+    pygame.draw.rect(root, (255, 255, 255), rect1)
+    pygame.draw.rect(root, (255, 255, 255), rect2)
+    pygame.draw.circle(
+        root,
+        (255, 255, 255),
+        (int(xCircle), int(yCircle)),
+        RADIUS_CIRCLE
+    )
+    surface_texte = police.render(f"{pointsJoueur1} : {pointsJoueur2}", True, (255, 255, 255))
+    root.blit(surface_texte, posScore)
+    
+    pygame.display.update()
+
 
 
 def checkCollide(hitBoxCircle, rect2, rect1):
@@ -111,24 +169,15 @@ while running:
         RADIUS_CIRCLE * 2,
         RADIUS_CIRCLE * 2
     )
+    
 
     rect1 = pygame.Rect(xRect1, yRect1, WIDTH_RECT, HEIGHT_RECT)
     rect2 = pygame.Rect(xRect2, yRect2, WIDTH_RECT, HEIGHT_RECT)
 
     checkCollide(hitBoxCircle, rect2, rect1)
+    verifierPoint()
 
-    root.fill((0, 0, 0))
-
-    pygame.draw.rect(root, (255, 255, 255), rect1)
-    pygame.draw.rect(root, (255, 255, 255), rect2)
-    pygame.draw.circle(
-        root,
-        (255, 255, 255),
-        (int(xCircle), int(yCircle)),
-        RADIUS_CIRCLE
-    )
-
-    pygame.display.update()
+    afficherElements()
     clock.tick(60)
 
 pygame.quit()
