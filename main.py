@@ -36,6 +36,7 @@ yCircle = HEIGHT / 2
 vel = 20
 xVelCircle = vel
 yVelCircle = 0
+premierBounceCircle = True
 
 xdirectionCircle = 1
 
@@ -72,14 +73,19 @@ def calculateBounceAngle(yRect):
 
 
 def moveCircle():
-    global xCircle, yCircle
+    global xCircle, yCircle, premierBounceCircle
 
-    xCircle += xVelCircle * xdirectionCircle
-    yCircle += yVelCircle
+    if premierBounceCircle:
+        xCircle += (xVelCircle/2) * xdirectionCircle
+        yCircle += (yVelCircle / 2)
+    else:
+        xCircle += xVelCircle * xdirectionCircle
+        yCircle += yVelCircle
+    print(premierBounceCircle)
 
 
 def resetPos():
-    global xRect1, xRect2, yRect1, yRect2, xCircle, yCircle
+    global xRect1, xRect2, yRect1, yRect2, xCircle, yCircle, premierBounceCircle
     xRect1 = 0
     yRect1 = HEIGHT / 2 - HEIGHT_RECT / 2
     xRect2 = WIDTH - WIDTH_RECT
@@ -89,6 +95,7 @@ def resetPos():
     yCircle = HEIGHT / 2
     pygame.display.update()
     afficherElements()
+    premierBounceCircle = True
     sleep(2)
 
 def afficherElements():
@@ -116,7 +123,7 @@ def afficherElements():
 
 
 def checkCollide(hitBoxCircle, rect2, rect1):
-    global xdirectionCircle, yVelCircle
+    global xdirectionCircle, yVelCircle, premierBounceCircle
     global xCircle, yCircle
 
     if hitBoxCircle.colliderect(rect2) and xdirectionCircle == 1:
@@ -124,20 +131,25 @@ def checkCollide(hitBoxCircle, rect2, rect1):
         calculateBounceAngle(yRect2)
 
         xCircle = rect2.left - RADIUS_CIRCLE
+        premierBounceCircle = False
 
     elif hitBoxCircle.colliderect(rect1) and xdirectionCircle == -1:
         xdirectionCircle = 1
         calculateBounceAngle(yRect1)
 
         xCircle = rect1.right + RADIUS_CIRCLE
+        premierBounceCircle = False
 
     if yCircle - RADIUS_CIRCLE <= 0:
         yVelCircle = abs(yVelCircle)
         yCircle = RADIUS_CIRCLE
+        premierBounceCircle = False
 
     elif yCircle + RADIUS_CIRCLE >= HEIGHT:
         yVelCircle = -abs(yVelCircle)
         yCircle = HEIGHT - RADIUS_CIRCLE
+        premierBounceCircle = False
+    
 
 
 while running:
