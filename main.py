@@ -1,7 +1,8 @@
 
 import pygame
-from math import radians, cos, sin
+from math import radians, cos, sin, pi
 from time import sleep
+import array
 
 pygame.init()
 
@@ -47,15 +48,66 @@ xdirectionCircle = 1
 running = True
 clock = pygame.time.Clock()
 
+def generate_beep(frequency=440, duration_ms=100, volume=0.3):
+    """Generate a simple sine wave beep sound."""
+    sample_rate = 44100
+    n_samples = int(sample_rate * duration_ms / 1000)
+    buf = array.array("h", [0] * n_samples)
+    max_amp = int(32767 * volume)
+    for i in range(n_samples):
+        t = i / sample_rate
+        value = int(max_amp * sin(2 * pi * frequency * t))
+        # Apply a short fade-out to avoid clicks
+        fade_samples = min(500, n_samples // 4)
+        if i >= n_samples - fade_samples:
+            value = int(value * (n_samples - i) / fade_samples)
+        buf[i] = value
+    sound = pygame.mixer.Sound(buffer=buf)
+    return sound
+
+
+def generate_point_sound():
+    sample_rate, _, channels = pygame.mixer.get_init()
+    notes = ((523, 80), (659, 80), (784, 80), (1047, 150))
+    buf = array.array("h")
+    max_amp = int(32767 * 0.3)
+
+    for frequency, duration_ms in notes:
+        n_samples = int(sample_rate * duration_ms / 1000)
+        fade_samples = min(500, n_samples // 4)
+        for i in range(n_samples):
+            envelope = min(1.0, i / fade_samples, (n_samples - i) / fade_samples)
+            value = int(
+                max_amp
+                * envelope
+                * sin(2 * pi * frequency * i / sample_rate)
+            )
+            for _ in range(channels):
+                buf.append(value)
+        buf.extend(array.array("h", [0]) * (sample_rate // 100 * channels))
+
+    return pygame.mixer.Sound(buffer=buf)
+
+
+# Generate sound effects
+sonRect = generate_beep(frequency=500, duration_ms=60, volume=0.3)
+sonMur = generate_beep(frequency=300, duration_ms=50, volume=0.2)
+sonWin = generate_beep(frequency=880, duration_ms=400, volume=0.4)
+sonPoint = generate_point_sound()
+
 
 def verifierPoint():
     global WIDTH, pointsJoueur1, pointsJoueur2, xCircle
     if (xCircle < 0):
         pointsJoueur2 += 1
+        if pointsJoueur2 < POINTS_TO_WIN:
+            sonPoint.play()
         pauseScreen("pause")
         print("Joueur 2 marque un point !")
     elif (xCircle > WIDTH):
         pointsJoueur1 += 1
+        if pointsJoueur1 < POINTS_TO_WIN:
+            sonPoint.play()
         pauseScreen("pause")
         print("Joueur 1 marque un point !")
 
@@ -124,14 +176,17 @@ def afficherElements():
 
 def checkCollide(hitBoxCircle, rect2, rect1):
     global xdirectionCircle, yVelCircle, premierBounceCircle
-    global xCircle, yCircle
+    global xCircle, yCircle, sonRect, sonMur
 
+    
     if hitBoxCircle.colliderect(rect2) and xdirectionCircle == 1:
+        sonRect.play()
         xdirectionCircle = -1
         calculateBounceAngle(yRect2)
 
         xCircle = rect2.left - RADIUS_CIRCLE
         premierBounceCircle = False
+        
 
     elif hitBoxCircle.colliderect(rect1) and xdirectionCircle == -1:
         xdirectionCircle = 1
@@ -139,22 +194,26 @@ def checkCollide(hitBoxCircle, rect2, rect1):
 
         xCircle = rect1.right + RADIUS_CIRCLE
         premierBounceCircle = False
+        sonRect.play()
 
     if yCircle - RADIUS_CIRCLE <= 0:
         yVelCircle = abs(yVelCircle)
         yCircle = RADIUS_CIRCLE
         premierBounceCircle = False
+        sonMur.play()
 
     elif yCircle + RADIUS_CIRCLE >= HEIGHT:
         yVelCircle = -abs(yVelCircle)
         yCircle = HEIGHT - RADIUS_CIRCLE
         premierBounceCircle = False
+        sonMur.play()
     
 def pauseScreen(fonction):
-    global running
+    global running, sonWin
     resetPos()
     if pointsJoueur2 >= POINTS_TO_WIN or pointsJoueur1 >= POINTS_TO_WIN:
         running = False
+        sonWin.play()
         afficherTextePause("fin")
     else:
         afficherTextePause(fonction)
@@ -213,6 +272,8 @@ def afficherTextePause(fonction):
         return
     root.blit(texte, posTexte)
     pygame.display.update()
+
+
 
 def jouer():
     global running, yRect1, xRect1, yRect2, xRect2, xCircle, yCircle, pointsJoueur1, pointsJoueur2
