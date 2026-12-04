@@ -15,6 +15,8 @@ RADIUS_CIRCLE = 20
 
 ANGLE_MAX_CIRCLE = 60
 
+POINTS_TO_WIN = 5
+
 pointsJoueur1 = 0
 pointsJoueur2 = 0
 
@@ -50,11 +52,11 @@ def verifierPoint():
     global WIDTH, pointsJoueur1, pointsJoueur2, xCircle
     if (xCircle < 0):
         pointsJoueur2 += 1
-        resetPos()
+        pauseScreen("pause")
         print("Joueur 2 marque un point !")
     elif (xCircle > WIDTH):
         pointsJoueur1 += 1
-        resetPos()
+        pauseScreen("pause")
         print("Joueur 1 marque un point !")
 
 def calculateBounceAngle(yRect):
@@ -93,10 +95,8 @@ def resetPos():
 
     xCircle = WIDTH / 2
     yCircle = HEIGHT / 2
-    pygame.display.update()
     afficherElements()
     premierBounceCircle = True
-    sleep(2)
 
 def afficherElements():
     global rect1,rect2, xCircle, yCircle, RADIUS_CIRCLE
@@ -150,46 +150,118 @@ def checkCollide(hitBoxCircle, rect2, rect1):
         yCircle = HEIGHT - RADIUS_CIRCLE
         premierBounceCircle = False
     
+def pauseScreen(fonction):
+    global running
+    resetPos()
+    if pointsJoueur2 >= POINTS_TO_WIN or pointsJoueur1 >= POINTS_TO_WIN:
+        running = False
+        afficherTextePause("fin")
+    else:
+        afficherTextePause(fonction)
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+                return
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                return
 
+        clock.tick(60)
 
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
+def afficherTextePause(fonction):
+    if fonction == "pause":
+        texte = police.render(f"Appuyez sur espace pour continuer de jouer", True, (255, 255, 255))
+        posTexte = (WIDTH / 2 - texte.get_width() / 2, HEIGHT - 50)
+    elif fonction == "debut":
+        lignes = [
+            f"Le premier à {POINTS_TO_WIN} points gagne",
+            "Appuyez sur espace pour jouer",
+        ]
+
+        espacement = police.get_linesize()
+        y = (HEIGHT - len(lignes) * espacement) - 50
+
+        for ligne in lignes:
+            texte = police.render(ligne, True, (255, 255, 255))
+            x = (WIDTH - texte.get_width()) // 2
+            root.blit(texte, (x, y))
+            y += espacement
+
+        pygame.display.update()
+        return
+    elif fonction == "fin":
+        if pointsJoueur1 > pointsJoueur2:
+            gagnant = "Joueur 1"
+        else:
+            gagnant = "Joueur 2"
+        root.fill((0, 0, 0))
+        lignes = [
+            f"Le {gagnant} a gagné !",
+            "Appuyez sur espace pour quitter",
+        ]
+
+        espacement = police.get_linesize()
+        y = (HEIGHT - len(lignes) * espacement) // 2
+
+        for ligne in lignes:
+            texte = police.render(ligne, True, (255, 255, 255))
+            x = (WIDTH - texte.get_width()) // 2
+            root.blit(texte, (x, y))
+            y += espacement
+
+        pygame.display.update()
+        return
+    root.blit(texte, posTexte)
+    pygame.display.update()
+
+def jouer():
+    global running, yRect1, xRect1, yRect2, xRect2, xCircle, yCircle, pointsJoueur1, pointsJoueur2
+    pauseScreen("debut")
+    while running:
+        if pointsJoueur2 >= POINTS_TO_WIN or pointsJoueur1 > POINTS_TO_WIN:
             running = False
+            pauseScreen("fin")
+            return
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+        
 
-    keys = pygame.key.get_pressed()
+        keys = pygame.key.get_pressed()
 
-    # Déplacements de Rect1
-    if keys[pygame.K_z]:
-        yRect1 = max(0, yRect1 - vel)
+        # Déplacements de Rect1
+        if keys[pygame.K_z]:
+            yRect1 = max(0, yRect1 - vel)
 
-    if keys[pygame.K_s]:
-        yRect1 = min(HEIGHT - HEIGHT_RECT, yRect1 + vel)
+        if keys[pygame.K_s]:
+            yRect1 = min(HEIGHT - HEIGHT_RECT, yRect1 + vel)
 
-    # Déplacements de Rect2
-    if keys[pygame.K_i]:
-        yRect2 = max(0, yRect2 - vel)
+        # Déplacements de Rect2
+        if keys[pygame.K_i]:
+            yRect2 = max(0, yRect2 - vel)
 
-    if keys[pygame.K_k]:
-        yRect2 = min(HEIGHT - HEIGHT_RECT, yRect2 + vel)
+        if keys[pygame.K_k]:
+            yRect2 = min(HEIGHT - HEIGHT_RECT, yRect2 + vel)
 
-    moveCircle()
+        moveCircle()
 
-    hitBoxCircle = pygame.Rect(
-        xCircle - RADIUS_CIRCLE,
-        yCircle - RADIUS_CIRCLE,
-        RADIUS_CIRCLE * 2,
-        RADIUS_CIRCLE * 2
-    )
-    
+        hitBoxCircle = pygame.Rect(
+            xCircle - RADIUS_CIRCLE,
+            yCircle - RADIUS_CIRCLE,
+            RADIUS_CIRCLE * 2,
+            RADIUS_CIRCLE * 2
+        )
+        
 
-    rect1 = pygame.Rect(xRect1, yRect1, WIDTH_RECT, HEIGHT_RECT)
-    rect2 = pygame.Rect(xRect2, yRect2, WIDTH_RECT, HEIGHT_RECT)
+        rect1 = pygame.Rect(xRect1, yRect1, WIDTH_RECT, HEIGHT_RECT)
+        rect2 = pygame.Rect(xRect2, yRect2, WIDTH_RECT, HEIGHT_RECT)
 
-    checkCollide(hitBoxCircle, rect2, rect1)
-    verifierPoint()
+        checkCollide(hitBoxCircle, rect2, rect1)
+        verifierPoint()
 
-    afficherElements()
-    clock.tick(60)
+        afficherElements()
+        clock.tick(60)
+        
 
-pygame.quit()
+    pygame.quit()
+jouer()
